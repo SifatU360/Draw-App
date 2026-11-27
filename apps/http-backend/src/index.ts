@@ -40,7 +40,7 @@ app.post("/signup", async (req, res) => {
     console.error("Error creating user:", error);
 
     res.status(500).json({
-      message: "Internal server error" 
+      message: "Internal server error"
     })
   }
 })
@@ -54,20 +54,39 @@ app.post("/signin", async (req, res) => {
     })
     return;
   }
-  const userID = req.body
-  const token = jwt.sign({
-    userID
-  }, JWT_SECRET, { expiresIn: "1h" })
 
-  
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        name: parsedData.data?.name,
+        password: parsedData.data?.password
+      }
+    })
+    if (!user) {
+      res.status(404).json({
+        message: "User not found"
+      })
+      return;
+    }
 
-  res.json({
-    token,
-    user: 123
-  })
+    const token = jwt.sign({
+      userID: user.id
+    }, JWT_SECRET, { expiresIn: "1h" })
+
+    res.send({
+      message: "User signed in successfully",
+      token,
+      data: user
+    })
+  } catch (error) {
+    console.error("Error signing in user:", error);
+    res.status(500).json({
+      message: "Internal server error"
+    })
+  }
 })
 
-app.post("/create-room", middleware, (req, res) => {
+app.post("/create-room", middleware, async (req, res) => {
 
   const parsedData = CreateRoomSchema.safeParse(req.body);
   if (!parsedData.success) {
@@ -76,11 +95,22 @@ app.post("/create-room", middleware, (req, res) => {
     })
     return;
   }
-  // db call
-
-  res.send({
-    roomId: 1234
-  })
+  try {
+    // const room = await prisma.room.create({
+    //   data: {
+    //     name: parsedData.data?.name,
+    //     ownerId: req.userID
+    //   }
+    // })
+    res.json({
+      // room
+    })
+  } catch (error) {
+    console.error("Error creating room:", error);
+    res.status(500).json({
+      message: "Internal server error"
+    })
+  }
 })
 
 const PORT = process.env.PORT || 5000
