@@ -1,0 +1,21 @@
+{
+  "name": "create-draw",
+  "version": "0.1.1",
+  "description": "Create a http backend and ws backend  and next.js App starter project",
+  "type": "module",
+  "bin": {
+    "create-draw": "bin/create-draw.js"
+  },
+  "files": [
+    "bin",
+    "template",
+    "README.md"
+  ],
+  "scripts": {
+    "prepack": "node ./scripts/prepare-template.mjs",
+    "postpack": "node ./scripts/cleanup-template.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
