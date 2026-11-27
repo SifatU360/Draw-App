@@ -1,8 +1,8 @@
 import express from "express"
 import jwt from "jsonwebtoken"
-import { JWT_SECRET } from "./config"
+import { JWT_SECRET } from "@repo/backend-common/config"
 import { middleware } from "./middleware"
-
+import { CreateUserSchema, SigninSchema, CreateRoomSchema } from "@repo/common/types"
 const app = express()
 
 app.use(express.json())
@@ -12,12 +12,29 @@ app.get("/", (req, res) => {
 })
 
 app.post("/signup", (req, res) => {
+
+  const parsedData = CreateUserSchema.safeParse(req.body);
+  if (!parsedData.success) {
+    console.log(parsedData.error);
+    res.json({
+      message: "Incorrect inputs"
+    })
+    return;
+  }
   res.send({
     userId: 1234
   })
 })
 
 app.post("/signin", (req, res) => {
+
+   const parsedData = SigninSchema.safeParse(req.body);
+    if (!parsedData.success) {
+        res.json({
+            message: "Incorrect inputs"
+        })
+        return;
+    }
   const userID = 1;
   const token = jwt.sign({
     userID
@@ -27,6 +44,14 @@ app.post("/signin", (req, res) => {
 })
 
 app.post("/create-room", middleware, (req, res) => {
+
+   const parsedData = CreateRoomSchema.safeParse(req.body);
+    if (!parsedData.success) {
+        res.json({
+            message: "Incorrect inputs"
+        })
+        return;
+    }
   // db call
 
   res.send({
