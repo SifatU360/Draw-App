@@ -101,7 +101,7 @@ app.post("/signin", async (req, res) => {
     }
 
     const token = jwt.sign({
-      userID: result.id
+      userId: result.id
     }, JWT_SECRET, { expiresIn: "1h" })
 
     res.send({
@@ -127,8 +127,13 @@ app.post("/create-room", middleware, async (req, res) => {
     return;
   }
 
-  // @ts-ignore: TODO
-  const userId = req.userId; // Access the userId from the request object
+  const userId = req.userId;
+  if (!userId) {
+    res.status(403).json({
+      message: "Unauthorized"
+    })
+    return;
+  }
 
   try {
     const result = await prisma.room.create({
