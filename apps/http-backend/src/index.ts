@@ -1,6 +1,7 @@
 import express from "express"
 import jwt from "jsonwebtoken"
 import bcrypt from "bcrypt"
+import { response } from "./response"
 import { JWT_SECRET } from "@repo/backend-common/config"
 import { middleware } from "./middleware"
 import { CreateUserSchema, SigninSchema, CreateRoomSchema } from "@repo/common/types"
@@ -125,23 +126,20 @@ app.post("/create-room", middleware, async (req, res) => {
     })
     return;
   }
-  try {
-    // const room = await prisma.room.create({
-    //   data: {
-    //     name: parsedData.data?.name,
-    //     ownerId: req.userID
-    //   }
-    // })
-    res.json({
-      // room
-    })
-  } catch (error) {
-    console.error("Error creating room:", error);
-    res.status(500).json({
-      message: "Internal server error"
-    })
-  }
+
+  // @ts-ignore: TODO
+  const userId = req.userId; // Access the userId from the request object
+
+  const result = await prisma.room.create({
+    data: {
+      slug: "DRA-" + parsedData.data?.name + "-" + Math.floor(Math.random() * 10000),
+      adminId: userId
+    }
+  })
+
+  response(res, 200, "Room created successfully", result)
 })
+
 
 const PORT = process.env.PORT || 5000
 
