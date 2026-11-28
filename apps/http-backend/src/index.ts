@@ -130,7 +130,8 @@ app.post("/create-room", middleware, async (req, res) => {
   // @ts-ignore: TODO
   const userId = req.userId; // Access the userId from the request object
 
-  const result = await prisma.room.create({
+  try {
+    const result = await prisma.room.create({
     data: {
       slug: "DRA-" + parsedData.data?.name + "-" + Math.floor(Math.random() * 10000),
       adminId: userId
@@ -138,6 +139,12 @@ app.post("/create-room", middleware, async (req, res) => {
   })
 
   response(res, 200, "Room created successfully", result)
+  } catch (error) {
+    console.error("Error creating room:", error);
+    res.status(500).json({
+      message: "Internal server error"
+    })
+  }
 })
 
 
