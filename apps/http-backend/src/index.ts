@@ -1,5 +1,6 @@
 import express from "express"
 import jwt from "jsonwebtoken"
+import bcrypt from "bcrypt"
 import { JWT_SECRET } from "@repo/backend-common/config"
 import { middleware } from "./middleware"
 import { CreateUserSchema, SigninSchema, CreateRoomSchema } from "@repo/common/types"
@@ -23,12 +24,30 @@ app.post("/signup", async (req, res) => {
     return;
   }
 
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: parsedData.data?.email },
+        { name: parsedData.data?.name }
+      ]
+    }
+  })
+
+  if (existingUser) {
+    res.status(400).json({
+      message: "User already exists"
+    })
+    return;
+  }
+
+  const hashedPassword = await bcrypt.hash(parsedData.data?.password, 10);
+
   try {
     const result = await prisma.user.create({
       data: {
         name: parsedData.data?.name,
         email: parsedData.data?.email,
-        password: parsedData.data?.password
+        password: hashedPassword
       }
     })
 
@@ -55,28 +74,39 @@ app.post("/signin", async (req, res) => {
     return;
   }
 
+  const verifyPassword = async (plainPassword: string, hashedPassword: string) => {
+    return await bcrypt.compare(plainPassword, hashedPassword);
+  }
+
   try {
-    const user = await prisma.user.findFirst({
+    const result = await prisma.user.findFirst({
       where: {
-        name: parsedData.data?.name,
-        password: parsedData.data?.password
+        name: parsedData.data?.name
       }
     })
-    if (!user) {
+    if (!result) {
       res.status(404).json({
         message: "User not found"
       })
       return;
     }
 
+    const isPasswordValid = await verifyPassword(parsedData.data.password, result.password);
+    if (!isPasswordValid) {
+      res.status(401).json({
+        message: "Incorrect credentials"
+      })
+      return;
+    }
+
     const token = jwt.sign({
-      userID: user.id
+      userID: result.id
     }, JWT_SECRET, { expiresIn: "1h" })
 
     res.send({
       message: "User signed in successfully",
       token,
-      data: user
+      data: result
     })
   } catch (error) {
     console.error("Error signing in user:", error);
